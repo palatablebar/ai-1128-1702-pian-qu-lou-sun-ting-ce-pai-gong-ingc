@@ -1,0 +1,10 @@
+[project]
+name = "meterdistrict"
+version = "1.0.0"
+description = "片区漏损听测派工"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
