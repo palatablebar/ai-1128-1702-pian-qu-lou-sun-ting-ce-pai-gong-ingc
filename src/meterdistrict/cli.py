@@ -27,6 +27,11 @@ def build_parser():
     draw.add_argument('--budget', type=int, default=DEFAULT_BUDGET)
     draw.add_argument('--export', type=Path)
     draw.add_argument('--summary', dest='compact', action='store_true')
+    night = commands.add_parser('night-dispatch', help='生成夜间派工及复核清单')
+    night.add_argument('--budget', type=int, default=DEFAULT_BUDGET)
+    night.add_argument('--policy', choices=('risk_first', 'evidence_first'), default='risk_first')
+    night.add_argument('--no-drift', dest='drift', action='store_false')
+    night.add_argument('--export', type=Path)
     issue = commands.add_parser('publish', help='用已审计划摘要和台账版本签发')
     issue.add_argument('--budget', type=int, default=DEFAULT_BUDGET)
     issue.add_argument('--expect', type=int, required=True)
@@ -64,6 +69,12 @@ def run(args):
         return result
     if args.task == 'plan':
         return present_plan(listening_route_desk, args)
+    if args.task == 'night-dispatch':
+        from .night_dispatch.service import build_checklist, export_checklist_csv
+        checklist = build_checklist(listening_route_desk, args.budget, args.policy, args.drift)
+        if args.export:
+            args.export.write_text(export_checklist_csv(checklist), encoding='utf-8')
+        return checklist.serialize()
     return sign_listening_route(AcousticLog(args.state), listening_route_desk.listening_route(args.budget), args.document, args.expect, args.operator)
 
 

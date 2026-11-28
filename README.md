@@ -23,7 +23,9 @@ docker compose exec -T app pytest -q
 | `GET /api/tickets/{key}` | 业务读数、点时版本、模型估值和退回原因 |
 | `GET /api/model/backcheck` | 留出窗与历史中位数或正例率基线对照 |
 | `GET /api/plan.csv` | 导出全量去向 |
+| `GET /api/night-dispatch` | 夜间派工及复核清单：正式查漏/补证/候补/留置四路去向、容量守卫、迟到留痕、系统裁决、漂移重跑 |
+| `GET /api/night-dispatch.csv` | 导出夜间复核清单 |
 | `POST /api/releases` | 提交 `budget`、`document`、`expected_version`、`operator` 签发 |
 | `GET /api/releases/{version}` | 固定版本的完整计划 |
 
-[数据与模型约定](docs/SPEC.md) · [模块与边界](docs/DEPTH.md) · [运行和签发](docs/OPERATIONS.md) · [样例数据](sample_data/README.md)。
+[数据与模型约定](docs/SPEC.md) · [模块与边界](docs/DEPTH.md) · [运行和签发](docs/OPERATIONS.md) · [夜间派工复核](docs/NIGHT_DISPATCH.md) · [样例数据](sample_data/README.md)。

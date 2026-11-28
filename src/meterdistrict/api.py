@@ -166,6 +166,27 @@ def create_app(listening_route_desk=None, acoustic_log=None):
             'Content-Disposition': 'attachment; filename="meterdistrict-plan.csv"', 'Cache-Control': 'no-store',
         })
 
+    @app.get('/api/night-dispatch')
+    def night_dispatch_checklist(
+        budget: int = Query(DEFAULT_BUDGET, ge=0, le=150),
+        policy: str = Query('risk_first', pattern='^(risk_first|evidence_first)$'),
+        drift: bool = Query(True),
+    ):
+        from .night_dispatch.service import build_checklist
+        return build_checklist(listening_route_desk, budget, policy, drift).serialize()
+
+    @app.get('/api/night-dispatch.csv')
+    def night_dispatch_csv(
+        budget: int = Query(DEFAULT_BUDGET, ge=0, le=150),
+        policy: str = Query('risk_first', pattern='^(risk_first|evidence_first)$'),
+    ):
+        from .night_dispatch.service import build_checklist, export_checklist_csv
+        checklist = build_checklist(listening_route_desk, budget, policy, detect_drift=False)
+        return Response(export_checklist_csv(checklist), media_type='text/csv; charset=utf-8', headers={
+            'Content-Disposition': 'attachment; filename="night-dispatch-checklist.csv"',
+            'Cache-Control': 'no-store',
+        })
+
     @app.get('/api/releases')
     def releases(limit: int = Query(30, ge=1, le=100), before: int | None = Query(None, ge=1)):
         return {'version': active_district_watchs(acoustic_log), 'items': acoustic_log_history(acoustic_log, limit, before)}

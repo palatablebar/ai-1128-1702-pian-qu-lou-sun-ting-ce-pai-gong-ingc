@@ -114,6 +114,33 @@ def test_audit_endpoints_read_existing_plan_and_model_reports(client):
     assert client.get('/api/releases/0/summary').status_code == 404
 
 
+def test_night_dispatch_checklist_and_csv_endpoints(client, listening_route_desk):
+    payload = client.get('/api/night-dispatch').json()
+    assert payload['frozen_at']
+    assert set(payload['counts']) == {'formal_leak_survey', 'evidence_topup', 'backup_queue', 'held'}
+    assert payload['capacity_guard']['ok']
+    # 学校正式查漏必须带备用班组，补证不消耗资源。
+    for row in payload['dispositions']:
+        if row['disposition'] == 'formal_leak_survey' and row['is_school']:
+            assert row['backup_team_attached']
+        if row['disposition'] == 'evidence_topup':
+            assert row['resource_units'] == [0, 0, 0]
+    # 裁决存在且两种策略后果可见；策略可切换。
+    assert payload['arbitration']['policy'] == 'risk_first'
+    switched = client.get('/api/night-dispatch', params={'policy': 'evidence_first'}).json()
+    assert switched['arbitration']['policy'] == 'evidence_first'
+    assert client.get('/api/night-dispatch', params={'policy': 'bad'}).status_code == 422
+    # 漂移重跑保持一致去向和版本。
+    assert payload['drift']['same_dispositions'] and payload['drift']['same_version']
+    # 迟到修订留痕。
+    assert any(e['kind'] == 'revision' for e in payload['late_registry'])
+
+    sheet = client.get('/api/night-dispatch.csv')
+    assert sheet.status_code == 200 and 'attachment' in sheet.headers['content-disposition']
+    records = list(csv.reader(io.StringIO(sheet.text.lstrip('﻿'))))
+    assert len(records) == len(payload['dispositions']) + 1
+
+
 def test_operations_audit_routes_have_real_payloads(client, listening_route_desk):
     listening_route_channels = client.get('/api/plan/channels')
     assert listening_route_channels.status_code == 200

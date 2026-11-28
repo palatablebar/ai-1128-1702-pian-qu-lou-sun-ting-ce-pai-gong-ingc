@@ -22,6 +22,8 @@ class ListeningRouteDesk:
     def __init__(self, records=ROOT / 'sample_data', gauge_edition_window=None):
         self.gauge_edition_window = gauge_edition_window or GaugeEditionWindow(VALIDATION_START, EVALUATION_END, FREEZE, EMBARGO_HOURS)
         self.district_watch_intake, night_flow_receipts, self.night_flow_receipt_rejections = load_district_watch_packet(records)
+        # 保留全量回执（含冻结后到达项），供夜间复核清单登记迟到回执。
+        self.night_flow_receipts = night_flow_receipts
         self.district_watch_population = reconstruct_district_watch_history(self.district_watch_intake.records, night_flow_receipts, self.gauge_edition_window)
         self.water_loss_estimate_model = fit(self.district_watch_population.water_loss_estimate_training)
         self.acoustic_recheck_report = replay_listening_route(self.water_loss_estimate_model, self.district_watch_population.acoustic_recheck_holdout)
